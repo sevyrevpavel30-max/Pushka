@@ -8,7 +8,6 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -37,7 +36,7 @@ public class FieldCannonModel extends EntityModel<FieldCannonEntity> {
         PartDefinition root = mesh.getRoot();
 
         // Wooden carriage cheeks, axle, and trail
-        PartDefinition carriage = root.addOrReplaceChild("carriage", CubeListBuilder.create()
+        root.addOrReplaceChild("carriage", CubeListBuilder.create()
                 // Axle beam
                 .texOffs(0, 0).addBox(-11.0F, 15.0F, -2.0F, 22.0F, 3.0F, 4.0F)
                 // Left cheek
@@ -58,7 +57,6 @@ public class FieldCannonModel extends EntityModel<FieldCannonEntity> {
                 .texOffs(44, 0).addBox(-1.5F, -7.5F, 5.5F, 3.0F, 15.0F, 2.0F)
                 .texOffs(34, 48).addBox(-1.5F, -7.5F, -5.5F, 3.0F, 2.0F, 11.0F)
                 .texOffs(34, 48).addBox(-1.5F, 5.5F, -5.5F, 3.0F, 2.0F, 11.0F)
-                // Spokes + hub
                 .texOffs(54, 0).addBox(-1.0F, -6.0F, -1.0F, 2.0F, 12.0F, 2.0F)
                 .texOffs(32, 42).addBox(-1.0F, -1.0F, -6.0F, 2.0F, 2.0F, 12.0F)
                 .texOffs(0, 58).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F),
@@ -75,7 +73,7 @@ public class FieldCannonModel extends EntityModel<FieldCannonEntity> {
                 .texOffs(0, 58).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F),
                 PartPose.offset(10.0F, 16.5F, 0.0F));
 
-        // Cast-iron cannon barrel (pivots at trunnion Y=10.5, Z=-1.0; front is -Z)
+        // Cast-iron cannon barrel with genuine recessed hollow muzzle bore
         root.addOrReplaceChild("barrel", CubeListBuilder.create()
                 // Trunnions
                 .texOffs(18, 58).addBox(-7.5F, -1.0F, -1.0F, 15.0F, 2.0F, 2.0F)
@@ -83,8 +81,13 @@ public class FieldCannonModel extends EntityModel<FieldCannonEntity> {
                 .texOffs(26, 8).addBox(-4.0F, -4.0F, -3.0F, 8.0F, 8.0F, 11.0F)
                 // Main chase barrel extending forward (-Z)
                 .texOffs(26, 8).addBox(-3.2F, -3.2F, -18.0F, 6.4F, 6.4F, 15.0F)
-                // Muzzle reinforce ring
-                .texOffs(18, 54).addBox(-3.8F, -3.8F, -19.5F, 7.6F, 7.6F, 2.0F, new CubeDeformation(0.05F))
+                // Hollow muzzle reinforce ring (4 thick walls framing the recessed bore)
+                .texOffs(18, 54).addBox(-3.8F, -3.8F, -20.2F, 7.6F, 1.5F, 2.4F)
+                .texOffs(18, 54).addBox(-3.8F, 2.3F, -20.2F, 7.6F, 1.5F, 2.4F)
+                .texOffs(18, 54).addBox(-3.8F, -2.3F, -20.2F, 1.5F, 4.6F, 2.4F)
+                .texOffs(18, 54).addBox(2.3F, -2.3F, -20.2F, 1.5F, 4.6F, 2.4F)
+                // Deep pitch-black bore recessed 2px inside the muzzle ring
+                .texOffs(48, 54).addBox(-2.3F, -2.3F, -18.2F, 4.6F, 4.6F, 0.4F)
                 // Cascabel knob at rear (+Z)
                 .texOffs(18, 54).addBox(-2.0F, -2.0F, 8.0F, 4.0F, 4.0F, 3.0F),
                 PartPose.offset(0.0F, 10.5F, -1.0F));
@@ -95,14 +98,11 @@ public class FieldCannonModel extends EntityModel<FieldCannonEntity> {
     @Override
     public void setupAnim(FieldCannonEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        // Barrel pitch matches entity pitch (-Z front rises when pitch < 0)
         this.barrel.xRot = entity.getBarrelPitch() * Mth.DEG_TO_RAD;
 
-        // Recoil kickback animation
         float recoilProgress = entity.getRecoilTicks() / 12.0F;
         this.barrel.z = -1.0F + recoilProgress * 4.5F;
 
-        // Wheel spin
         float wheelRot = entity.wheelRotation;
         this.leftWheel.xRot = wheelRot;
         this.rightWheel.xRot = wheelRot;

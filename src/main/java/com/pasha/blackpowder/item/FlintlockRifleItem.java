@@ -1,5 +1,6 @@
 package com.pasha.blackpowder.item;
 
+import com.pasha.blackpowder.client.RifleClientExtensions;
 import com.pasha.blackpowder.config.BlackpowderConfig;
 import com.pasha.blackpowder.entity.MusketBallEntity;
 import com.pasha.blackpowder.registry.ModItems;
@@ -21,15 +22,22 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class FlintlockRifleItem extends Item {
     private static final String TAG_LOADED = "Loaded";
 
     public FlintlockRifleItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(RifleClientExtensions.INSTANCE);
     }
 
     public static boolean isLoaded(ItemStack stack) {
@@ -48,7 +56,8 @@ public class FlintlockRifleItem extends Item {
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.CROSSBOW;
+        // Use NONE so vanilla bow/crossbow pose does not override our custom rifle animations
+        return UseAnim.NONE;
     }
 
     @Override
@@ -87,9 +96,12 @@ public class FlintlockRifleItem extends Item {
         int elapsed = getUseDuration(stack) - remainingUseTicks;
 
         if (!level.isClientSide) {
-            if (elapsed == reloadTicks / 2) {
+            if (elapsed == reloadTicks / 3) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        SoundEvents.CROSSBOW_LOADING_MIDDLE, SoundSource.PLAYERS, 0.8F, 1.0F);
+                        SoundEvents.SAND_PLACE, SoundSource.PLAYERS, 0.65F, 1.25F);
+            } else if (elapsed == (reloadTicks * 2) / 3) {
+                level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.75F, 1.45F);
             } else if (elapsed >= reloadTicks) {
                 ItemStack ammo = findAmmo(player);
                 if (player.getAbilities().instabuild || !ammo.isEmpty()) {
@@ -98,7 +110,7 @@ public class FlintlockRifleItem extends Item {
                     }
                     setLoaded(stack, true);
                     level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                            SoundEvents.CROSSBOW_LOADING_END, SoundSource.PLAYERS, 1.0F, 1.05F);
+                            SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 1.0F, 1.35F);
                     player.displayClientMessage(Component.translatable("message.blackpowder.rifle_loaded")
                             .withStyle(ChatFormatting.GREEN), true);
                     player.stopUsingItem();
@@ -111,7 +123,8 @@ public class FlintlockRifleItem extends Item {
         if (!level.isClientSide) {
             MusketBallEntity bullet = new MusketBallEntity(level, player);
             bullet.setDamage(BlackpowderConfig.RIFLE_DAMAGE.get().floatValue());
-            bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 4.2F, 0.65F);
+            float inaccuracy = player.isCrouching() ? 0.25F : 0.75F;
+            bullet.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 4.4F, inaccuracy);
             level.addFreshEntity(bullet);
 
             setLoaded(stack, false);
@@ -120,22 +133,21 @@ public class FlintlockRifleItem extends Item {
             }
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS, 1.4F, 0.85F);
+                    SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS, 1.4F, 0.82F);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.65F, 1.6F);
+                    SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.65F, 1.55F);
 
             if (level instanceof ServerLevel serverLevel) {
                 Vec3 look = player.getLookAngle();
-                Vec3 muzzle = player.getEyePosition().add(look.scale(1.1));
+                Vec3 muzzle = player.getEyePosition().add(look.scale(1.25));
                 serverLevel.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z,
-                        6, 0.06, 0.06, 0.06, 0.05);
+                        6, 0.05, 0.05, 0.05, 0.05);
                 serverLevel.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, muzzle.x, muzzle.y, muzzle.z,
                         10, 0.12, 0.12, 0.12, 0.03);
                 serverLevel.sendParticles(ParticleTypes.CLOUD, muzzle.x, muzzle.y, muzzle.z,
                         4, 0.08, 0.08, 0.08, 0.04);
             }
         } else {
-            // Subtle tactile recoil kick on client
             player.setXRot(Math.max(-90.0F, player.getXRot() - 3.2F));
         }
 
